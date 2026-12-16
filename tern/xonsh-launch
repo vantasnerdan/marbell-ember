@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Tern exposes slots 0–15 in a theme. Load Ember's two extended slots
+# using the terminal protocol before starting the shared Ember shell.
+if [[ -t 1 ]]; then
+  printf '\033]4;200;#FFB52E;201;#FF2E7E\033\\'
+fi
+default_title='{current_job:{} · }{cwd}'
+export TITLE="${EMBER_TERN_TITLE:-$default_title}"
+exec "${EMBER_XONSH:-$HOME/.local/bin/xonsh}" "$@"

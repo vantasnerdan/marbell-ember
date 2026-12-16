@@ -1,0 +1,30 @@
+{
+  "theme": "Dark",
+  "theme_dark": "marbell-ember-glass",
+  "material": "Solid",
+  "layout": "Rail",
+  "opacity": 100,
+  "pane_opacity": 100,
+  "font_family": "Space Mono, MesloLGS Nerd Font Mono",
+  "font_size": 17,
+  "adjust_cell_height": "8%",
+  "ui_font": "Space Mono",
+  "code_font": "Space Mono",
+  "padding_x": 26,
+  "padding_y": 20,
+  "scrollbar": "never",
+  "unfocused_dim": 40,
+  "snap_text": true,
+  "cursor": {
+    "shape": "block",
+    "blink": false,
+    "smooth_blink": false,
+    "glide": 0,
+    "trail": "comet",
+    "pulse": "off",
+    "programs": false
+  },
+  "agents": {
+    "notify_turn_finished": true
+  }
+}

@@ -1,0 +1,7 @@
+schema = 1
+id = "marbell-ember-plate"
+name = "Marbell Ember glass plate"
+version = "1.0.0"
+description = "Supplies the original Marbell Ember glass plate to the Tern theme."
+window = "window.luau"
+styles = ["plate.css"]

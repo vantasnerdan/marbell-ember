@@ -1,0 +1,476 @@
+/* Marbell Ember for Tern
+   Navy glass, one coral accent, and the rule that coral is the only thing that glows.
+
+   Builds on omp's marbell-ember theme, which colours omp's chats and highlighted code.
+   The marbell-ember-plate plugin supplies the baked glass plate behind the grid.
+
+   Ghostty runs one shader pass (ember-glass.glsl) for the effects. Tern has no shader
+   hook, so they are rebuilt here from what Tern draws as elements:
+   - coral halo: the focus line and the cursor light the space around them
+   - cursor: a steady block whose halo breathes (the comet trail is a setting)
+   - banked embers: an unfocused window cools, and warms back as focus returns
+   - ignition: one line of coral light runs down the window when it takes focus
+   - beacons: working breathes amber, blocked gives two pink-red beats and rests,
+     both held steady while the window is not focused
+   Terminal text itself is drawn natively, so coral characters in the grid do not glow. */
+@import "marbell-ember";
+
+:root {
+	color-scheme: dark;
+
+	/* palette */
+	--ember-glass: #070B16;
+	--ember-deep: #0A0F1D;
+	--ember-float: #0B1120;
+	--ember-panel: #111829;
+	--ember-row: #101A2E;
+	--ember-line: #1E2A44;
+	--ember-select: #26365A;
+	--ember-dim: #687A9D;
+	--ember-muted: #7C8BAA;
+	--ember-soft: #9AA8C2;
+	--ember-text: #C9D3E3;
+	--ember-bright: #F4F7FB;
+	--ember-coral: #F47853;
+	--ember-teal: #4FD1C5;
+	--ember-amber: #F2B866;
+	--ember-red: #E5484D;
+	--ember-blue: #6E9BF5;
+	/* signal colours: agent state only, and the only colours besides coral that move */
+	--ember-working: #FFB52E;
+	--ember-blocked: #FF2E7E;
+
+	/* terminal */
+	--tv-bg: #070B16;
+	--tv-fg: #C9D3E3;
+	--tv-cur: #F47853;
+	--tv-cur-ink: #070B16;
+	--tv-sel: #26365A;
+	--tv-sel-a: #26365A;
+	--tv-sel-b: #26365A;
+	--tv-m1: rgb(242 184 102 / 34%);
+	--tv-m2: rgb(244 120 83 / 42%);
+	--tv-m3: rgb(255 181 46 / 28%);
+	--ansi0: #111829;
+	--ansi1: #E5484D;
+	--ansi2: #4FD1C5;
+	--ansi3: #F2B866;
+	--ansi4: #6E9BF5;
+	--ansi5: #F47853;
+	--ansi6: #5CC8F0;
+	--ansi7: #C9D3E3;
+	--ansi8: #687A9D;
+	--ansi9: #FF6B6F;
+	--ansi10: #7CE8DD;
+	--ansi11: #FFD08A;
+	--ansi12: #9DB8FF;
+	--ansi13: #FF9A7B;
+	--ansi14: #8FDDFA;
+	--ansi15: #F4F7FB;
+
+	/* surfaces */
+	--bg-1: #0A0F1D;
+	--bg-2: #070B16;
+	--bg-3: #070B16;
+	--bg-4: #111829;
+	--bg-5: #1E2A44;
+	--bg-6: #0B1120;
+	--card: #111829;
+	--fill-2: #111829;
+	--fill-3: #1E2A44;
+	--fill-4: #26365A;
+	--row-cur: #1E2A44;
+	--row-press: #26365A;
+	--sel-bg: #26365A;
+
+	/* text and lines */
+	--ink: #C9D3E3;
+	--t1: #C9D3E3;
+	--t2: #9AA8C2;
+	--t3: #7C8BAA;
+	--t4: #687A9D;
+	--l1: #1E2A44;
+	--l2: #1E2A44;
+	--l3: #1E2A44;
+	--l4: #26365A;
+
+	/* roles */
+	--accent: #F47853;
+	--accent-ink: #F47853;
+	--accent-fill: #F47853;
+	--a1: #F47853;
+	--a2: #F47853;
+	--grad-ink: #070B16;
+	--ok: #4FD1C5;
+	--ok-ink: #4FD1C5;
+	--bad: #E5484D;
+	--bad-ink: #E5484D;
+	--warn: #F2B866;
+	--warn-ink: #F2B866;
+	--live: #FFB52E;
+	--live-ink: #FFB52E;
+	/* solid badges carry white marks, so their fills are deeper cuts of the same colours */
+	--ok-fill: #1F9E93;
+	--bad-fill: #C93B40;
+	--warn-fill: #B7832E;
+	--live-fill: #B87508;
+
+	/* floats: Ember's menus are solid glass-navy with a hairline and a deep shadow */
+	--pop-fill: #0B1120;
+	--pop-filter: none;
+	--modal-fill: #0B1120;
+	--modal-filter: none;
+	--glass-tint: #0B1120;
+	--pop-shadow: 0 8px 28px rgb(0 0 0 / 55%), 0 0 0 1px #1E2A44;
+	--modal-shadow: 0 12px 40px rgb(0 0 0 / 60%), 0 0 0 1px #1E2A44;
+
+	/* unfocused splits recede under the glass colour, as Ghostty's unfocused-split-fill */
+	--tn-veil: #070B16;
+
+	/* highlighted code */
+	--tk-comment: #687A9D;
+	--tk-keyword: #F47853;
+	--tk-function: #6E9BF5;
+	--tk-variable: #C9D3E3;
+	--tk-string: #4FD1C5;
+	--tk-number: #F2B866;
+	--tk-type: #6E9BF5;
+	--tk-operator: #C9D3E3;
+	--tk-punct: #687A9D;
+	--tk-doc: #687A9D;
+	--tk-macro: #F47853;
+	--tk-property: #C9D3E3;
+	--tk-escape: #4FD1C5;
+	--tk-constant: #F2B866;
+	--tk-tag: #F47853;
+	--tk-heading: #F4F7FB;
+	--tk-link: #F47853;
+
+	background-color: #070B16;
+}
+
+::selection {
+	color: #F4F7FB;
+	background-color: #26365A;
+}
+
+/* ---- glass: the baked plate behind everything, opaque on purpose ---- */
+
+body {
+	background: #070B16 var(--marbell-ember-plate, none) center / cover no-repeat;
+}
+
+#panel,
+.tn-stage,
+.tn-pane,
+.tn-body,
+.tv,
+.tv-grid,
+.tv-rows {
+	background-color: transparent;
+}
+
+.tn-pane {
+	border-color: #1E2A44;
+	box-shadow: none;
+}
+
+.tv-bar {
+	display: none;
+}
+
+/* ---- banked embers: an unfocused window cools at once and warms back in 0.45 s ---- */
+
+body {
+	transition: filter 0.45s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+html.inactive body {
+	filter: saturate(0.7) brightness(0.9);
+	transition-duration: 0s;
+}
+
+/* ---- ignition: one line of coral light runs down the window as it takes focus ---- */
+
+body::after {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: 2147483000;
+	pointer-events: none;
+	background: linear-gradient(to bottom, transparent calc(100% - 90px), rgb(244 120 83 / 4%) calc(100% - 45px), rgb(244 120 83 / 19%) calc(100% - 4px), rgb(244 120 83 / 55%) calc(100% - 1px), transparent 100%);
+	transform: translateY(-100%);
+	opacity: 0;
+	animation: ember-ignite-move 0.55s cubic-bezier(0.33, 1, 0.68, 1) both, ember-ignite-fade 0.55s linear both;
+}
+
+html.inactive body::after {
+	animation: none;
+}
+
+@keyframes ember-ignite-move {
+	from {
+		transform: translateY(-100%);
+	}
+	to {
+		transform: translateY(0);
+	}
+}
+
+@keyframes ember-ignite-fade {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+
+/* ---- coral halo: the focused split's line lights the space under it ---- */
+
+.tn-stage .tn-pane.multi.on > .tn-body::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 16px;
+	z-index: 6;
+	pointer-events: none;
+	background: linear-gradient(to bottom, rgb(244 120 83 / 14%), rgb(244 120 83 / 0%));
+}
+
+/* ---- cursor: steady, with a halo that breathes in place of a blink ---- */
+
+html:not(.inactive) .tn-pane:is(.on, .lone) .tv-cursor:not(.off):not(.hollow):not(.gone) {
+	animation: ember-cursor-breath 4.2s ease-in-out infinite;
+}
+
+@keyframes ember-cursor-breath {
+	0%,
+	100% {
+		box-shadow: 0 0 5px 1px rgb(244 120 83 / 12%);
+	}
+	50% {
+		box-shadow: 0 0 9px 2px rgb(244 120 83 / 36%);
+	}
+}
+
+/* ---- beacons: working breathes amber on a slow cycle ---- */
+
+.tn-prog.on:not(.err):not(.paused) {
+	background: #FFB52E;
+	box-shadow: 0 0 8px rgb(255 181 46 / 45%);
+}
+
+.tn-prog.on.ind {
+	left: 0;
+	width: 100%;
+	transform: none;
+	background: linear-gradient(90deg, rgb(255 181 46 / 0%), #FFB52E 20%, #FFB52E 80%, rgb(255 181 46 / 0%));
+	animation: ember-breathe 4.6s ease-in-out infinite;
+}
+
+.tn-glow {
+	--tn-glow-stops: #FFB52E 0%, rgb(255 181 46 / 55%) 25%, #FFB52E 50%, rgb(255 181 46 / 55%) 75%, #FFB52E 100%;
+}
+
+.tn-glow .tn-glow-bloom {
+	opacity: 0.35;
+}
+
+.tn-pane.working .tn-glow :is(.tn-glow-ring, .tn-glow-band) {
+	animation: ember-breathe 4.6s ease-in-out infinite;
+}
+
+[role="tab"] .sub {
+	color: #687A9D;
+}
+
+[role="tab"][title$="Working"] .sub {
+	color: #FFB52E;
+	font-weight: 700;
+	animation: ember-breathe 4.6s ease-in-out infinite;
+}
+
+@keyframes ember-breathe {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.6;
+	}
+}
+
+/* ---- beacons: blocked gives two soft pink-red beats and rests ---- */
+
+.tn-pane.attn-waiting:not(.recording) .tn-glow-ring {
+	background-color: #FF2E7E;
+	animation: ember-beat-halo 2.6s linear infinite;
+}
+
+.tn-bn-k.waiting {
+	background: #FF2E7E;
+	animation: ember-beat 2.6s linear infinite;
+}
+
+[role="tab"][title$="Waiting for you"] .sub,
+.tn-wait-chip {
+	color: #FF2E7E;
+	font-weight: 700;
+	animation: ember-beat 2.6s linear infinite;
+}
+
+.tn-nd-card:has(.tn-bn-k.waiting) :is(.tn-nd-eyt, .tn-nd-time) {
+	color: #FF2E7E;
+}
+
+.tn-ib-pip {
+	color: #fff;
+	background: #FF2E7E;
+}
+
+@keyframes ember-beat {
+	0% { opacity: 0.57; }
+	3% { opacity: 0.64; }
+	6% { opacity: 0.82; }
+	8% { opacity: 0.94; }
+	10% { opacity: 1; }
+	12% { opacity: 0.94; }
+	14% { opacity: 0.82; }
+	17% { opacity: 0.65; }
+	20% { opacity: 0.6; }
+	23% { opacity: 0.66; }
+	26% { opacity: 0.76; }
+	28% { opacity: 0.82; }
+	30% { opacity: 0.84; }
+	32% { opacity: 0.82; }
+	35% { opacity: 0.73; }
+	38% { opacity: 0.63; }
+	42% { opacity: 0.57; }
+	48%, 100% { opacity: 0.55; }
+}
+
+@keyframes ember-beat-halo {
+	0% { opacity: 0.18; }
+	3% { opacity: 0.32; }
+	6% { opacity: 0.65; }
+	8% { opacity: 0.89; }
+	10% { opacity: 1; }
+	12% { opacity: 0.9; }
+	14% { opacity: 0.65; }
+	17% { opacity: 0.34; }
+	20% { opacity: 0.25; }
+	23% { opacity: 0.36; }
+	26% { opacity: 0.55; }
+	28% { opacity: 0.66; }
+	30% { opacity: 0.7; }
+	32% { opacity: 0.66; }
+	35% { opacity: 0.48; }
+	38% { opacity: 0.3; }
+	42% { opacity: 0.18; }
+	48%, 100% { opacity: 0.15; }
+}
+
+/* a window that is not focused is not animated: beacons hold steady at full strength */
+html.inactive :is(.tn-prog.on.ind, .tn-pane.working .tn-glow-ring, .tn-pane.working .tn-glow-band, .tn-pane.attn-waiting .tn-glow-ring, .tn-bn-k.waiting, [role="tab"] .sub, .tn-wait-chip) {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body::after,
+	.tv-cursor,
+	.tn-prog.on.ind,
+	.tn-glow-ring,
+	.tn-glow-band,
+	.tn-bn-k.waiting,
+	[role="tab"] .sub,
+	.tn-wait-chip {
+		animation: none;
+	}
+}
+
+/* ---- tabs and the side column: no slab, the glass shows through ---- */
+
+#tabbar {
+	background: #070B16;
+	color: #687A9D;
+	border-color: #1E2A44;
+	box-shadow: none;
+}
+
+html.lay-rail #tabbar {
+	background: transparent;
+}
+
+#tabbar [role="tab"][aria-selected="true"] {
+	color: #F47853;
+	background: #101A2E;
+}
+
+#tabbar [role="tab"][aria-selected="true"] .nm {
+	filter: drop-shadow(0 0 6px rgb(244 120 83 / 45%));
+}
+
+/* a working tab says so in its state line, which breathes; its name does not sweep */
+.tt.working .nm,
+.tn-vt .nav-row.working .lbl {
+	color: inherit;
+	background: none;
+	animation: none;
+}
+
+/* tools and window buttons stay out of sight until the pointer is over the bar */
+#tabbar .tb-tools,
+#tabbar .tb-blk,
+#tabbar .tb-add,
+#tabbar .tb-fv,
+#tabbar .tn-ib-badge:not(.has),
+.csd-ctl {
+	opacity: 0;
+	transition: opacity 160ms ease-out;
+}
+
+#tabbar:hover :is(.tb-tools, .tb-blk, .tb-add, .tb-fv, .tn-ib-badge),
+#tabbar:focus-within :is(.tb-tools, .tb-blk, .tb-add, .tb-fv, .tn-ib-badge),
+html:has(#tabbar:hover) .csd-ctl,
+.csd-ctl:hover,
+.csd-ctl:focus-within {
+	opacity: 1;
+}
+
+.csd-ctl button {
+	color: #687A9D;
+}
+
+.csd-ctl button:hover {
+	color: #F4F7FB;
+	background: #1E2A44;
+}
+
+.csd-ctl .csd-close:hover {
+	color: #070B16;
+	background: #F47853;
+}
+
+/* ---- menus: hover on the line colour, coral submenu arrows ---- */
+
+.pop {
+	--row-cur: #1E2A44;
+	--row-press: #26365A;
+}
+
+.pop .mi-arrow,
+.pop .mi-arrow .ico {
+	color: #F47853;
+}
+
+.pop .sub,
+.pop .kbd-cap {
+	color: #687A9D;
+}
+
+.pop .sep {
+	background: #1E2A44;
+}

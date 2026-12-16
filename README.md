@@ -32,6 +32,8 @@ The readout stays quiet: a CPU sparkline joins it above 70% load and a memory me
 
 **Codex and omp.** Both get an Ember theme through their own theme folders. Codex's covers syntax highlighting, diffs and the footer colours it derives from them; its composer shading and spinners are fixed by Codex and stay as they are. omp's covers its whole interface: borders, messages, tool output, syntax and status line.
 
+**Tern.** [Tern](https://stencil.so/tern) gets the same look: the glass plate, the palette and the xonsh prompt. Tern has no shader hook, so the shader's halo, banked embers, ignition sweep and beacons are rebuilt in its CSS theme. See [tern/README.md](tern/README.md).
+
 **Hidden window controls.** The title bar is a blank strip in the terminal's own colour. The buttons fade in only while the mouse is over it.
 
 ![The title strip idle, and with the window buttons shown on hover](assets/chrome.png)
@@ -69,6 +71,7 @@ and an NVIDIA RTX 3060 (driver 580.178.04), at 3440×1440/60 Hz. X11 is not requ
 | [Claude Code](https://claude.com/claude-code) | 2.1.291 (optional; the status line needs `jq`) |
 | [Codex CLI](https://github.com/openai/codex) | 0.160.1 (optional) |
 | omp | 18.6.1 (optional) |
+| [Tern](https://stencil.so/tern) | 0.9.58 (optional) |
 | fastfetch, eza, bat, btop, fzf, zoxide, delta, ripgrep | current releases |
 
 xonsh in its own environment:
@@ -126,6 +129,8 @@ that adds a required colour may need the theme refreshed.
 
 Ghostty starts xonsh directly, so nothing from `~/.bashrc` is inherited. Put your PATH entries and exports in `~/.config/xonsh/local.xsh`; the installer creates it from `xonsh/local.xsh.example`.
 
+Tern has its own installer. Run `./tern/install.sh` after this one ([tern/README.md](tern/README.md)).
+
 ## Coming from bash
 
 xonsh is not bash. Agents are unaffected: `$SHELL` stays `/bin/bash`, so Claude Code, Codex and anything else that shells out keeps using bash, and herdr still detects agents started from an xonsh pane. What changes is what a person types or pastes at the prompt:
@@ -179,6 +184,7 @@ herdr/     config.toml
 claude/    themes/marbell-ember.json, statusline-ember.sh
 codex/     themes/marbell-ember.tmTheme, config.toml (the [tui] keys to merge)
 omp/       themes/marbell-ember.json, config.yml (the keys the installer sets)
+tern/      marbell-ember-glass.css, plate-plugin/, settings.json (the keys it sets), xonsh-launch, install.sh
 fastfetch/ config.jsonc
 bat/ btop/ tool themes
 gnome/     desktop builders, CSS, wallpapers, profiles, apply/revert scripts
