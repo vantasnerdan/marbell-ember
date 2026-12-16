@@ -1,0 +1,1 @@
+-- Tern needs an entry file in every plugin. The plate comes from plate.css, so this one is empty.
